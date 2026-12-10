@@ -2,6 +2,7 @@
 const W = 540;
 const H = 960;
 const WORLD = 2400;
+const WIN_TIME = 5 * 60 * 1000; // survive five minutes to see the dawn
 const FONT = '"Trebuchet MS", "Arial Black", Arial, sans-serif';
 
 const PLAYER_START = {
