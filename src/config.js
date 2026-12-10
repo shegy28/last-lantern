@@ -11,6 +11,9 @@ const PLAYER_START = {
   fireDelay: 560,
   projectiles: 1,
   range: 430,
+  pierce: 0,
+  magnet: 90,
+  regen: 0,
 };
 
 // enemy archetypes: hp, speed, contact damage, xp dropped, body radius

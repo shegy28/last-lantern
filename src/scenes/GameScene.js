@@ -32,6 +32,13 @@ class GameScene extends Phaser.Scene {
     this.physics.add.overlap(this.bullets, this.enemies, (b, e) => this.hitEnemy(b, e));
     this.physics.add.overlap(this.player, this.enemies, (p, e) => this.touchEnemy(e));
     this.director = new Director(this);
+
+    this.level = 1;
+    this.xp = 0;
+    this.xpNext = 9;
+    this.taken = {};
+    this.regenAcc = 0;
+    this.gems = this.physics.add.group();
     this.buildHud();
   }
 
@@ -41,6 +48,8 @@ class GameScene extends Phaser.Scene {
     }).setScrollFactor(0).setDepth(60);
     this.hpBar = this.add.graphics().setScrollFactor(0).setDepth(60);
     this.killText = hud(W - 20, 52, '22px', '#ff8fa3').setOrigin(1, 0);
+    this.xpBar = this.add.graphics().setScrollFactor(0).setDepth(60);
+    this.levelText = hud(20, 52, '22px', '#7bff9c');
     this.drawHud();
   }
 
@@ -50,6 +59,10 @@ class GameScene extends Phaser.Scene {
     this.hpBar.fillStyle(0x000000, 0.55).fillRoundedRect(20, H - 44, W - 40, 22, 8);
     this.hpBar.fillStyle(0xff4d6d, 1).fillRoundedRect(22, H - 42, (W - 44) * Math.max(0, s.hp / s.maxHp), 18, 7);
     this.killText.setText(`☠ ${this.kills}`);
+    this.xpBar.clear();
+    this.xpBar.fillStyle(0x000000, 0.55).fillRect(0, 0, W, 14);
+    this.xpBar.fillStyle(0x7bff9c, 1).fillRect(0, 0, W * (this.xp / this.xpNext), 14);
+    this.levelText.setText(`LV ${this.level}`);
   }
 
   update(time, delta) {
@@ -64,6 +77,14 @@ class GameScene extends Phaser.Scene {
     this.autoFire(time);
     this.moveEnemies(time);
     this.director.update(time, this.elapsed);
+    this.pullGems(delta);
+    if (this.stats.regen) {
+      this.regenAcc += (delta / 1000) * this.stats.regen;
+      if (this.regenAcc >= 1) {
+        this.stats.hp = Math.min(this.stats.maxHp, this.stats.hp + Math.floor(this.regenAcc));
+        this.regenAcc %= 1;
+      }
+    }
     this.drawHud();
   }
 
@@ -154,6 +175,7 @@ class GameScene extends Phaser.Scene {
   killEnemy(e) {
     this.kills += 1;
     const type = e.getData('type');
+    this.dropGem(e.x, e.y, ENEMY_TYPES[type].xp);
     e.destroy();
   }
 
@@ -167,5 +189,85 @@ class GameScene extends Phaser.Scene {
     this.player.setTint(0xff4d6d);
     this.time.delayedCall(200, () => this.player.clearTint());
     if (this.stats.hp <= 0) this.endGame(false);
+  }
+
+  dropGem(x, y, value) {
+    const g = this.gems.create(x, y, 'gem').setDepth(7);
+    g.setData('value', value);
+    g.setScale(value >= 6 ? 1.6 : value >= 2 ? 1.25 : 1);
+  }
+
+  pullGems() {
+    const p = this.player;
+    this.gems.children.each((g) => {
+      if (!g.active) return;
+      const d = Phaser.Math.Distance.Between(p.x, p.y, g.x, g.y);
+      if (d < 20) { this.collectGem(g); return; }
+      if (d < this.stats.magnet) this.physics.moveToObject(g, p, 420);
+      else g.body.setVelocity(0, 0);
+    });
+  }
+
+  collectGem(g) {
+    this.xp += g.getData('value');
+    g.destroy();
+    if (this.xp >= this.xpNext) {
+      this.xp -= this.xpNext;
+      this.level += 1;
+      this.xpNext = 5 + this.level * 4;
+      this.levelUp();
+    }
+  }
+
+  // pause the action and offer three upgrade cards
+  levelUp() {
+    this.paused = true;
+    this.blockJoystick = true;
+    this.controls.origin = null;
+    this.controls.gfx.clear();
+    this.physics.pause();
+
+    const layer = this.add.container(0, 0).setScrollFactor(0).setDepth(100);
+    layer.add(this.add.rectangle(W / 2, H / 2, W, H, 0x07060d, 0.75));
+    layer.add(this.add.text(W / 2, 220, 'LEVEL UP', {
+      fontFamily: FONT, fontSize: '54px', fontStyle: 'bold', color: '#ffd166', stroke: '#2a1a00', strokeThickness: 8,
+    }).setOrigin(0.5));
+    layer.add(this.add.text(W / 2, 278, 'Choose a blessing for your lantern', {
+      fontFamily: FONT, fontSize: '22px', color: '#f3e9d2',
+    }).setOrigin(0.5));
+
+    const choices = rollUpgrades(this.taken);
+    const pick = (u) => {
+      if (!this.paused) return;
+      u.apply(this.stats);
+      this.taken[u.id] = (this.taken[u.id] || 0) + 1;
+      this.input.keyboard.off('keydown', onKey);
+      layer.destroy();
+      this.physics.resume();
+      this.paused = false;
+      this.time.delayedCall(150, () => { this.blockJoystick = false; });
+    };
+    choices.forEach((u, i) => {
+      const y = 380 + i * 150;
+      const card = this.add.rectangle(W / 2, y, 420, 124, 0x1f1b33).setStrokeStyle(3, 0xffd166, 0.8);
+      card.setInteractive({ useHandCursor: true });
+      card.on('pointerover', () => card.setFillStyle(0x2d2748));
+      card.on('pointerout', () => card.setFillStyle(0x1f1b33));
+      card.on('pointerup', () => pick(u));
+      const lvl = (this.taken[u.id] || 0) + 1;
+      layer.add(card);
+      layer.add(this.add.text(W / 2 - 190, y - 38, `${i + 1}. ${u.name}`, {
+        fontFamily: FONT, fontSize: '28px', fontStyle: 'bold', color: '#ffd166',
+      }));
+      layer.add(this.add.text(W / 2 - 190, y + 6, u.desc, { fontFamily: FONT, fontSize: '21px', color: '#f3e9d2' }));
+      layer.add(this.add.text(W / 2 + 190, y - 36, `Lv ${lvl}`, {
+        fontFamily: FONT, fontSize: '20px', color: '#7bff9c',
+      }).setOrigin(1, 0));
+    });
+    const onKey = (ev) => {
+      const n = parseInt(ev.key, 10);
+      if (n >= 1 && n <= choices.length) pick(choices[n - 1]);
+    };
+    this.input.keyboard.on('keydown', onKey);
   }
 }
