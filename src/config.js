@@ -7,4 +7,13 @@ const FONT = '"Trebuchet MS", "Arial Black", Arial, sans-serif';
 const PLAYER_START = {
   speed: 170,
   maxHp: 100,
+  damage: 10,
+  fireDelay: 560,
+  projectiles: 1,
+  range: 430,
+};
+
+// enemy archetypes: hp, speed, contact damage, xp dropped, body radius
+const ENEMY_TYPES = {
+  shade: { hp: 12, speed: 72, damage: 10, xp: 1, r: 13 },
 };
