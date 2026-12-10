@@ -16,4 +16,6 @@ const PLAYER_START = {
 // enemy archetypes: hp, speed, contact damage, xp dropped, body radius
 const ENEMY_TYPES = {
   shade: { hp: 12, speed: 72, damage: 10, xp: 1, r: 13 },
+  wisp: { hp: 8, speed: 46, damage: 12, xp: 2, r: 10 },
+  brute: { hp: 70, speed: 42, damage: 22, xp: 6, r: 24 },
 };
