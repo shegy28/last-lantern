@@ -31,7 +31,7 @@ class GameScene extends Phaser.Scene {
     this.enemies = this.physics.add.group();
     this.physics.add.overlap(this.bullets, this.enemies, (b, e) => this.hitEnemy(b, e));
     this.physics.add.overlap(this.player, this.enemies, (p, e) => this.touchEnemy(e));
-    this.nextSpawn = 0;
+    this.director = new Director(this);
     this.buildHud();
   }
 
@@ -63,7 +63,7 @@ class GameScene extends Phaser.Scene {
 
     this.autoFire(time);
     this.moveEnemies(time);
-    if (time >= this.nextSpawn) { this.nextSpawn = time + 900; this.spawnEnemy('shade'); }
+    this.director.update(time, this.elapsed);
     this.drawHud();
   }
 
@@ -87,9 +87,30 @@ class GameScene extends Phaser.Scene {
       if (!e.active) return;
       const t = ENEMY_TYPES[e.getData('type')];
       const ang = Phaser.Math.Angle.Between(e.x, e.y, p.x, p.y);
+      if (e.getData('type') === 'wisp') { this.moveWisp(e, ang, time); return; }
       this.physics.velocityFromRotation(ang, t.speed, e.body.velocity);
       e.setFlipX(p.x < e.x);
     });
+  }
+
+  // wisps drift closer, glow white as a warning, then dash in a straight line
+  moveWisp(e, ang, time) {
+    const state = e.getData('state');
+    const d = Phaser.Math.Distance.Between(e.x, e.y, this.player.x, this.player.y);
+    if (state === 'chase') {
+      this.physics.velocityFromRotation(ang, ENEMY_TYPES.wisp.speed, e.body.velocity);
+      if (d < 220 && time > e.getData('until')) {
+        e.setData({ state: 'aim', until: time + 500 });
+        e.body.setVelocity(0, 0);
+        e.setTint(0xffffff);
+      }
+    } else if (state === 'aim' && time > e.getData('until')) {
+      e.clearTint();
+      e.setData({ state: 'dash', until: time + 450 });
+      this.physics.velocityFromRotation(ang, 380, e.body.velocity);
+    } else if (state === 'dash' && time > e.getData('until')) {
+      e.setData({ state: 'chase', until: time + 900 });
+    }
   }
 
   autoFire(time) {
