@@ -19,6 +19,7 @@ class Director {
       this.nextSwarm += 60000;
       const n = 14 + Math.floor(sec / 30) * 2;
       for (let i = 0; i < n; i++) this.scene.spawnEnemy('shade', (i / n) * Math.PI * 2);
+      this.scene.flashMessage('THE DARK CLOSES IN');
     }
   }
 
