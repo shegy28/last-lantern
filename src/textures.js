@@ -37,6 +37,22 @@ function makeTextures(scene) {
   g.fillStyle(0xff4d6d, 1).fillCircle(10, 14, 2.6).fillCircle(20, 14, 2.6);
   g.generateTexture('shade', 30, 30);
   g.clear();
+
+  // wisp: a cold blue flame that dashes
+  g.fillStyle(0x5be7ff, 0.25).fillCircle(12, 13, 12);
+  g.fillStyle(0x5be7ff, 1).fillTriangle(12, 0, 3, 16, 21, 16);
+  g.fillStyle(0x5be7ff, 1).fillCircle(12, 16, 8);
+  g.fillStyle(0x0b2a33, 1).fillCircle(9, 15, 1.8).fillCircle(15, 15, 1.8);
+  g.generateTexture('wisp', 24, 26);
+  g.clear();
+
+  // brute: a horned hulk of shadow
+  g.fillStyle(0x6b5b3e, 1).fillTriangle(8, 14, 14, 0, 20, 16).fillTriangle(48, 14, 42, 0, 36, 16);
+  g.fillStyle(0x243024, 1).fillCircle(28, 30, 25);
+  g.fillStyle(0x31402f, 1).fillCircle(25, 25, 16);
+  g.fillStyle(0xffb347, 1).fillCircle(20, 28, 3.4).fillCircle(36, 28, 3.4);
+  g.generateTexture('brute', 56, 56);
+  g.clear();
   g.destroy();
 
   // darkness around the lantern light, fixed to the camera
