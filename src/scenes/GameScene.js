@@ -242,7 +242,12 @@ class GameScene extends Phaser.Scene {
     Sound.blip(660, 0.12, 'triangle', 0.1);
     this.time.delayedCall(90, () => Sound.blip(990, 0.16, 'triangle', 0.1));
 
-    const layer = this.add.container(0, 0).setScrollFactor(0).setDepth(100);
+    // overlay pieces are pinned to the screen one by one (not in a container) so taps hit them after the camera scrolls
+    const parts = [];
+    const layer = {
+      add: (o) => { parts.push(o.setScrollFactor(0).setDepth(100)); return o; },
+      destroy: () => parts.forEach((o) => o.destroy()),
+    };
     layer.add(this.add.rectangle(W / 2, H / 2, W, H, 0x07060d, 0.75));
     layer.add(this.add.text(W / 2, 220, 'LEVEL UP', {
       fontFamily: FONT, fontSize: '54px', fontStyle: 'bold', color: '#ffd166', stroke: '#2a1a00', strokeThickness: 8,
