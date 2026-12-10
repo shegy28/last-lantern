@@ -12,6 +12,8 @@ function makeButton(scene, x, y, label, color, onClick) {
   bg.on('pointerout', () => { bg.setScale(1); txt.setScale(1); });
   bg.on('pointerup', () => {
     bg.setScale(1); txt.setScale(1);
+    Sound.init();
+    Sound.blip(520, 0.08, 'triangle', 0.1);
     onClick();
   });
   return { bg, txt };
