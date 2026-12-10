@@ -53,6 +53,13 @@ function makeTextures(scene) {
   g.fillStyle(0xffb347, 1).fillCircle(20, 28, 3.4).fillCircle(36, 28, 3.4);
   g.generateTexture('brute', 56, 56);
   g.clear();
+
+  // ember gem
+  g.fillStyle(0x7bff9c, 0.3).fillCircle(8, 8, 8);
+  g.fillStyle(0x7bff9c, 1).fillPoints([{ x: 8, y: 1 }, { x: 14, y: 8 }, { x: 8, y: 15 }, { x: 2, y: 8 }], true);
+  g.fillStyle(0xd9ffe3, 1).fillCircle(7, 6, 1.8);
+  g.generateTexture('gem', 16, 16);
+  g.clear();
   g.destroy();
 
   // darkness around the lantern light, fixed to the camera
