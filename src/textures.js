@@ -23,6 +23,20 @@ function makeTextures(scene) {
   g.fillStyle(0xfff3c4, 1).fillCircle(40, 30, 2.5);
   g.generateTexture('player', 50, 46);
   g.clear();
+
+  // spark shot
+  g.fillStyle(0xffd166, 0.3).fillCircle(8, 8, 8);
+  g.fillStyle(0xffe08a, 1).fillCircle(8, 8, 4.5);
+  g.fillStyle(0xffffff, 1).fillCircle(8, 8, 2);
+  g.generateTexture('spark', 16, 16);
+  g.clear();
+
+  // shade: a purple shadow blob with red eyes
+  g.fillStyle(0x2c2147, 1).fillCircle(15, 15, 14);
+  g.fillStyle(0x3d2f63, 1).fillCircle(13, 12, 9);
+  g.fillStyle(0xff4d6d, 1).fillCircle(10, 14, 2.6).fillCircle(20, 14, 2.6);
+  g.generateTexture('shade', 30, 30);
+  g.clear();
   g.destroy();
 
   // darkness around the lantern light, fixed to the camera
