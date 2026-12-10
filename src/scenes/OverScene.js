@@ -29,6 +29,7 @@ class OverScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     makeButton(this, W / 2, 660, 'PLAY AGAIN', 0xffd166, () => this.scene.start('Game'));
+    makeButton(this, W / 2, 750, 'MENU', 0xa39fc2, () => this.scene.start('Start'));
 
     this.input.keyboard.once('keydown-ENTER', () => this.scene.start('Game'));
   }
