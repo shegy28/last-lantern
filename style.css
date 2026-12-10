@@ -1,0 +1,4 @@
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #07060d; overflow: hidden; touch-action: none; }
+/* Phaser centers the canvas (Scale.CENTER_BOTH); dvh keeps mobile toolbars from covering it */
+#game { width: 100%; height: 100vh; height: 100dvh; }
+canvas { display: block; }
