@@ -162,6 +162,7 @@ class GameScene extends Phaser.Scene {
       this.physics.velocityFromRotation(ang, 480, b.body.velocity);
       b.setData({ die: time + 1100, pierce: s.pierce || 0, hits: [] });
     }
+    Sound.shot();
     this.bullets.children.each((b) => { if (b.active && time > b.getData('die')) b.disableBody(true, true); });
   }
 
@@ -172,6 +173,7 @@ class GameScene extends Phaser.Scene {
     hits.push(e);
     const hp = e.getData('hp') - this.stats.damage;
     e.setData('hp', hp);
+    this.damageNumber(e.x, e.y - 14, Math.round(this.stats.damage));
     if (b.getData('pierce') > 0) b.setData('pierce', b.getData('pierce') - 1);
     else b.disableBody(true, true);
     if (hp <= 0) this.killEnemy(e);
@@ -182,6 +184,8 @@ class GameScene extends Phaser.Scene {
     this.kills += 1;
     const type = e.getData('type');
     this.dropGem(e.x, e.y, ENEMY_TYPES[type].xp);
+    this.burst(e.x, e.y, type === 'brute' ? 0x9ccf7a : type === 'wisp' ? 0x5be7ff : 0x8a5cff);
+    Sound.blip(type === 'brute' ? 180 : 320, 0.08, 'triangle', 0.06);
     e.destroy();
   }
 
@@ -194,6 +198,8 @@ class GameScene extends Phaser.Scene {
     e.y += Math.sin(ang) * 40;
     this.player.setTint(0xff4d6d);
     this.time.delayedCall(200, () => this.player.clearTint());
+    this.cameras.main.shake(140, 0.008);
+    Sound.blip(110, 0.15, 'sawtooth', 0.1);
     if (this.stats.hp <= 0) this.endGame(false);
   }
 
@@ -217,6 +223,7 @@ class GameScene extends Phaser.Scene {
   collectGem(g) {
     this.xp += g.getData('value');
     g.destroy();
+    Sound.blip(1200, 0.04, 'sine', 0.04);
     if (this.xp >= this.xpNext) {
       this.xp -= this.xpNext;
       this.level += 1;
@@ -232,6 +239,8 @@ class GameScene extends Phaser.Scene {
     this.controls.origin = null;
     this.controls.gfx.clear();
     this.physics.pause();
+    Sound.blip(660, 0.12, 'triangle', 0.1);
+    this.time.delayedCall(90, () => Sound.blip(990, 0.16, 'triangle', 0.1));
 
     const layer = this.add.container(0, 0).setScrollFactor(0).setDepth(100);
     layer.add(this.add.rectangle(W / 2, H / 2, W, H, 0x07060d, 0.75));
@@ -277,6 +286,32 @@ class GameScene extends Phaser.Scene {
     this.input.keyboard.on('keydown', onKey);
   }
 
+  burst(x, y, color) {
+    for (let i = 0; i < 8; i++) {
+      const dot = this.add.circle(x, y, Phaser.Math.Between(3, 6), color).setDepth(11);
+      const a = (i / 8) * Math.PI * 2;
+      this.tweens.add({
+        targets: dot, x: x + Math.cos(a) * 34, y: y + Math.sin(a) * 34, alpha: 0, scale: 0.3,
+        duration: 320, ease: 'Quad.easeOut', onComplete: () => dot.destroy(),
+      });
+    }
+  }
+
+  damageNumber(x, y, n) {
+    const t = this.add.text(x, y, String(n), {
+      fontFamily: FONT, fontSize: '18px', fontStyle: 'bold', color: '#fff3c4', stroke: '#07060d', strokeThickness: 4,
+    }).setOrigin(0.5).setDepth(12);
+    this.tweens.add({ targets: t, y: y - 30, alpha: 0, duration: 500, onComplete: () => t.destroy() });
+  }
+
+  flashMessage(msg) {
+    const t = this.add.text(W / 2, H * 0.3, msg, {
+      fontFamily: FONT, fontSize: '38px', fontStyle: 'bold', color: '#ff4d6d', stroke: '#07060d', strokeThickness: 8,
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(70).setAlpha(0);
+    this.tweens.add({ targets: t, alpha: 1, duration: 300, yoyo: true, hold: 1400, onComplete: () => t.destroy() });
+    Sound.blip(90, 0.5, 'sawtooth', 0.08);
+  }
+
   endGame(won) {
     if (this.ended) return;
     this.ended = true;
@@ -287,6 +322,8 @@ class GameScene extends Phaser.Scene {
     const best = Store.get();
     const isBest = score > best;
     if (isBest) Store.set(score);
+    if (won) Sound.blip(523, 0.5, 'triangle', 0.12);
+    else Sound.blip(80, 0.6, 'sawtooth', 0.12);
     this.cameras.main.fadeOut(700, 7, 6, 13);
     this.time.delayedCall(750, () => this.scene.start('Over', {
       won, score, secs, kills: this.kills, level: this.level || 1, best: Math.max(best, score), isBest,
