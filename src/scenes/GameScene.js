@@ -50,6 +50,7 @@ class GameScene extends Phaser.Scene {
     this.killText = hud(W - 20, 52, '22px', '#ff8fa3').setOrigin(1, 0);
     this.xpBar = this.add.graphics().setScrollFactor(0).setDepth(60);
     this.levelText = hud(20, 52, '22px', '#7bff9c');
+    this.timeText = hud(W / 2, 48, '34px', '#fff3c4').setOrigin(0.5, 0);
     this.drawHud();
   }
 
@@ -63,6 +64,10 @@ class GameScene extends Phaser.Scene {
     this.xpBar.fillStyle(0x000000, 0.55).fillRect(0, 0, W, 14);
     this.xpBar.fillStyle(0x7bff9c, 1).fillRect(0, 0, W * (this.xp / this.xpNext), 14);
     this.levelText.setText(`LV ${this.level}`);
+    const left = Math.max(0, WIN_TIME - this.elapsed);
+    const m = Math.floor(left / 60000);
+    const sec = Math.floor((left % 60000) / 1000);
+    this.timeText.setText(`${m}:${String(sec).padStart(2, '0')}`);
   }
 
   update(time, delta) {
@@ -85,6 +90,7 @@ class GameScene extends Phaser.Scene {
         this.regenAcc %= 1;
       }
     }
+    if (this.elapsed >= WIN_TIME) this.endGame(true);
     this.drawHud();
   }
 
@@ -269,5 +275,21 @@ class GameScene extends Phaser.Scene {
       if (n >= 1 && n <= choices.length) pick(choices[n - 1]);
     };
     this.input.keyboard.on('keydown', onKey);
+  }
+
+  endGame(won) {
+    if (this.ended) return;
+    this.ended = true;
+    this.physics.pause();
+    this.player.setVelocity(0, 0);
+    const secs = Math.floor(Math.min(this.elapsed, WIN_TIME) / 1000);
+    const score = this.kills * 10 + secs * 5 + (won ? 2000 : 0);
+    const best = Store.get();
+    const isBest = score > best;
+    if (isBest) Store.set(score);
+    this.cameras.main.fadeOut(700, 7, 6, 13);
+    this.time.delayedCall(750, () => this.scene.start('Over', {
+      won, score, secs, kills: this.kills, level: this.level || 1, best: Math.max(best, score), isBest,
+    }));
   }
 }
